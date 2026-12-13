@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "rs.raf.pds.faulttolerance.gRPC";
+
+service ReplicatedLogService {
+    // Лидер шаље нови улаз у лог
+    rpc AppendLog(LogEntry) returns (LogResponse) {}
+    
+    // Добијање информација о лидеру
+    rpc GetLeaderInfo(LeaderRequest) returns (LeaderInfo) {}
+    
+    // Захтев за слање свих недостајућих улаза у лог (follower -> leader)
+    rpc RequestMissingEntries(MissingEntriesRequest) returns (stream LogEntry) {}
+    
+    // Провера синхронизације - да ли је follower ажуриран
+    rpc CheckSyncStatus(SyncStatusRequest) returns (SyncStatusResponse) {}
+}
+
+message LogEntry {
+    uint64 entryAtIndex = 1;
+    bytes logEntryData = 2;
+    uint64 term = 3;  // Термин (за Raft-сличну семантику)
+}
+
+enum LogStatus {
+    LOG_OK = 0;
+    IO_ERROR = 1;
+    LOG_HASNT_LAST_ENTRY = 2;
+    SNAPSHOT_REQUIRED = 3;
+}
+
+message LogResponse {
+    LogStatus status = 1;
+    uint64 entryAtIndex = 2;
+    optional uint64 lastEntryIndex = 3;
+}
+
+message LeaderRequest {}
+
+message LeaderInfo {
+    bool imLeader = 1;
+    string hostnamePort = 2;
+    uint64 lastLogIndex = 3;
+}
+
+message MissingEntriesRequest {
+    uint64 fromIndex = 1;  // Индекс од ког треба слати
+    uint64 toIndex = 2;    // Индекс до ког треба слати
+}
+
+message SyncStatusRequest {
+    uint64 followerLastIndex = 1;
+}
+
+message SyncStatusResponse {
+    bool isSynced = 1;
+    uint64 leaderLastIndex = 2;
+    uint64 lagEntries = 3;  // Број улаза за које follower касни
+}

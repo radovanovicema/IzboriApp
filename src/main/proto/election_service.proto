@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "rs.raf.pds.faulttolerance.gRPC";
+
+// Сервис за подношење резултата гласања
+service ElectionService {
+    // Унос резултата гласања од контролора
+    rpc SubmitVotes(VoteSubmission) returns (VoteSubmissionResponse) {}
+    
+    // Добијање тренутне статистике/извештаја
+    rpc GetStatistics(StatisticsRequest) returns (ElectionStatistics) {}
+    
+    // Добијање детаљних резултата по изборима
+    rpc GetElectionResults(ElectionResultsRequest) returns (ElectionResults) {}
+    
+    // Добијање листе изборних места која захтевају поновни унос
+    rpc GetStationsRequiringReentry(ReentryRequest) returns (ReentryResponse) {}
+    
+    // Добијање конфигурације избора
+    rpc GetElectionConfig(ConfigRequest) returns (ElectionConfig) {}
+}
+
+// Типови избора
+enum ElectionType {
+    LOCAL = 0;
+    PARLIAMENTARY = 1;
+    PRESIDENTIAL = 2;
+}
+
+// Статус уноса на изборном месту
+enum PollingStationStatus {
+    NOT_SUBMITTED = 0;           // Још нису унети резултати
+    PENDING_VERIFICATION = 1;    // Чека се верификација (унео један контролор)
+    VERIFIED = 2;                // Верификовано (подударање резултата)
+    REENTRY_REQUIRED = 3;        // Потребан поновни унос
+    BLOCKED = 4;                 // Забрањен даљи унос
+}
+
+// Статус одговора
+enum ResponseStatus {
+    SUCCESS = 0;
+    ERROR_NOT_LEADER = 1;
+    ERROR_INVALID_VOTE_COUNT = 2;   // Број гласова се не поклапа са важећим листићима
+    ERROR_STATION_BLOCKED = 3;      // Изборно место блокирано
+    ERROR_ALREADY_VERIFIED = 4;     // Већ верификовано
+    ERROR_INVALID_ELECTION = 5;     // Непостојећи избори
+    ERROR_INVALID_STATION = 6;      // Непостојеће изборно место
+    ERROR_INTERNAL = 7;
+    ERROR_NOT_SYNCED = 8;           // Follower није синхронизован (за GET захтеве)
+}
+
+// Захтев за унос гласова
+message VoteSubmission {
+    int32 requestId = 1;
+    string electionId = 2;          // ID избора (нпр. "parliamentary_2024")
+    int32 pollingStationId = 3;     // ID изборног места (1-1000)
+    int32 controllerId = 4;         // ID контролора
+    int32 totalVoters = 5;          // Укупан број изашлих гласача
+    int32 invalidBallots = 6;       // Број неважећих листића
+    repeated CandidateVotes votes = 7;  // Гласови по кандидатима/листама
+}
+
+message CandidateVotes {
+    int32 candidateId = 1;          // ID листе или кандидата
+    int32 voteCount = 2;            // Број гласова
+}
+
+message VoteSubmissionResponse {
+    ResponseStatus status = 1;
+    int32 requestId = 2;
+    string message = 3;
+    PollingStationStatus stationStatus = 4;
+}
+
+// Захтев за статистику
+message StatisticsRequest {
+    int32 requestId = 1;
+    optional string electionId = 2;  // Ако није наведен, враћа за све изборе
+}
+
+// Статистика гласања
+message ElectionStatistics {
+    ResponseStatus status = 1;
+    int32 requestId = 2;
+    repeated ElectionStat electionStats = 3;
+}
+
+message ElectionStat {
+    string electionId = 1;
+    ElectionType type = 2;
+    double percentageEntered = 3;       // Проценат унетих гласова
+    double voterTurnout = 4;            // Излазност
+    int32 totalPollingStations = 5;     // Укупан број изборних места
+    int32 verifiedStations = 6;         // Број верификованих
+    int32 stationsRequiringReentry = 7; // Број места за поновни унос
+    int32 blockedStations = 8;          // Број блокираних места
+    repeated CandidateResult results = 9;  // Резултати по кандидатима
+}
+
+message CandidateResult {
+    int32 candidateId = 1;
+    string candidateName = 2;
+    int32 totalVotes = 3;
+    double percentage = 4;
+}
+
+// Захтев за детаљне резултате
+message ElectionResultsRequest {
+    int32 requestId = 1;
+    string electionId = 2;
+}
+
+message ElectionResults {
+    ResponseStatus status = 1;
+    int32 requestId = 2;
+    string electionId = 3;
+    repeated PollingStationResult stationResults = 4;
+}
+
+message PollingStationResult {
+    int32 stationId = 1;
+    PollingStationStatus status = 2;
+    int32 totalVoters = 3;
+    int32 invalidBallots = 4;
+    repeated CandidateVotes votes = 5;
+    int32 reentryAttempts = 6;
+}
+
+// Захтев за изборна места која захтевају поновни унос
+message ReentryRequest {
+    int32 requestId = 1;
+    optional string electionId = 2;
+}
+
+message ReentryResponse {
+    ResponseStatus status = 1;
+    int32 requestId = 2;
+    repeated StationReentryInfo stations = 3;
+}
+
+message StationReentryInfo {
+    string electionId = 1;
+    int32 stationId = 2;
+    int32 reentryAttempts = 3;
+    bool isBlocked = 4;
+}
+
+// Захтев за конфигурацију
+message ConfigRequest {
+    int32 requestId = 1;
+}
+
+message ElectionConfig {
+    ResponseStatus status = 1;
+    int32 requestId = 2;
+    repeated ElectionInfo elections = 3;
+}
+
+message ElectionInfo {
+    string electionId = 1;
+    ElectionType type = 2;
+    int32 totalPollingStations = 3;
+    int32 controllersPerStation = 4;
+    repeated CandidateInfo candidates = 5;
+}
+
+message CandidateInfo {
+    int32 candidateId = 1;
+    string name = 2;
+    string party = 3;  // За парламентарне изборе - име странке/листе
+}

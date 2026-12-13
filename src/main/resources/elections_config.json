@@ -1,0 +1,39 @@
+{
+  "elections": [
+    {
+      "electionId": "parliamentary_2024",
+      "type": "PARLIAMENTARY",
+      "totalPollingStations": 1000,
+      "controllersPerStation": 2,
+      "candidates": [
+        {"candidateId": 1, "name": "Листа А - За бољу будућност", "party": "Странка А"},
+        {"candidateId": 2, "name": "Листа Б - Нови почетак", "party": "Странка Б"},
+        {"candidateId": 3, "name": "Листа В - Уједињени", "party": "Странка В"},
+        {"candidateId": 4, "name": "Листа Г - Народна воља", "party": "Странка Г"},
+        {"candidateId": 5, "name": "Листа Д - Демократски савез", "party": "Странка Д"}
+      ]
+    },
+    {
+      "electionId": "presidential_2024",
+      "type": "PRESIDENTIAL",
+      "totalPollingStations": 1000,
+      "controllersPerStation": 2,
+      "candidates": [
+        {"candidateId": 1, "name": "Петар Петровић", "party": ""},
+        {"candidateId": 2, "name": "Марко Марковић", "party": ""},
+        {"candidateId": 3, "name": "Јована Јовановић", "party": ""}
+      ]
+    },
+    {
+      "electionId": "local_2024",
+      "type": "LOCAL",
+      "totalPollingStations": 500,
+      "controllersPerStation": 2,
+      "candidates": [
+        {"candidateId": 1, "name": "Локална листа 1", "party": "Градска странка А"},
+        {"candidateId": 2, "name": "Локална листа 2", "party": "Градска странка Б"},
+        {"candidateId": 3, "name": "Локална листа 3", "party": "Независни"}
+      ]
+    }
+  ]
+}
